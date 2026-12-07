@@ -2289,6 +2289,8 @@ x.setTransform(1,0,0,1,0,0);x.font='600 '+Math.round(12*k)+'px Barlow,system-ui,
 const used=[...new Set(P.items.filter(o=>o.t==='sym').map(o=>o.k))].filter(q=>SYMS[q]&&symCatOf(q)==='el');if(used.length){const rh=22*k,bw=190*k,bh=(used.length+1)*rh+8*k,bx=cv.width-bw-8*k,by=cv.height-bh-8*k,fg=dkc(P.bgc)?'#e6e9ed':'#1b2a4a';x.save();x.fillStyle=dkc(P.bgc)?'rgba(0,0,0,.55)':'rgba(255,255,255,.9)';x.strokeStyle=fg;x.lineWidth=1;x.fillRect(bx,by,bw,bh);x.strokeRect(bx,by,bw,bh);x.fillStyle=fg;x.font='700 '+Math.round(12*k)+'px Barlow,system-ui,sans-serif';x.fillText('SIMBOLOGÍA',bx+8*k,by+rh*.75);used.forEach((q,i)=>{const cy=by+rh*(i+1.5);x.save();x.scale(k,k);paintSym(x,{k:q,x:(bx+20*k)/k,y:cy/k,s:7,w:1.5,c:fg});x.restore();x.fillStyle=fg;x.font='600 '+Math.round(11*k)+'px Barlow,system-ui,sans-serif';x.textBaseline='middle';x.fillText(SYMS[q].n,bx+40*k,cy);x.textBaseline='alphabetic'});x.restore()}
 return cv.toDataURL('image/png')}
 
+window.itemsPng=function(items,o){o=o||{};const sv=P;P=Object.assign({},sv,{items:items,bg:'none',bgc:'#fff',ly:sv.ly});try{let a=1e9,b=1e9,c=-1e9,d=-1e9;P.items.forEach(it=>{const q=bboxW(it);a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[2]);d=Math.max(d,q[3])});if(!isFinite(a))return null;const m=12;a-=m;b-=m;c+=m;d+=m;
+ const k=Math.min(o.k||3,(o.max||2600)/Math.max(c-a,d-b)),cv=document.createElement('canvas');cv.width=Math.round((c-a)*k);cv.height=Math.round((d-b)*k);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.scale(k,k);x.translate(-a,-b);P.items.forEach(it=>paintItem(x,it));return{d:cv.toDataURL('image/png'),w:cv.width/k,h:cv.height/k}}finally{P=sv}};
 
 /* ---- Exportar a AutoCAD (DXF R12, unidades en metros) ---- */
 function toDXF(){const k=P.esc/G,X=v=>(v*k).toFixed(4),Y=v=>(-v*k).toFixed(4),o=[];
@@ -3285,7 +3287,7 @@ $('hmSvM').onclick=()=>{closeSv();horaPanel()};
 $('hmSvW').onclick=()=>{const n=Date.now();s.inicio=n;s.fin=n;s.pausas=[];s.noTime=true;persist();renderAll();closeSv();$('bSave').click()};
 $('hmSvX').onclick=closeSv;btnUI();})();
 
-const APP_VER='2.8.5';
+const APP_VER='2.9.1';
 /* ===== Asistente IA (chat con sugerencias seleccionables) ===== */
 setTimeout(()=>{const W=$('asis'),L=$('asL');let hist=[],busy=false,rec=null;const U=['pza','m','m²','kg','lt','caja','bolsa'];
 const SYS='Eres el asistente de la app "Reportes de trabajo" para técnicos de mantención en Chile (electricidad, gasfitería, obras civiles, pintura, cerámica, etc.). Respondes en español de Chile, claro y práctico. Siempre respondes SOLO un JSON con esta forma: {"respuesta":"texto breve (máx 4 frases)","textos":["redacción lista para pegar en las notas del reporte, en tercera persona, estilo informe técnico: Se realiza..."],"materiales":[{"n":"nombre","c":"cantidad numérica como texto","u":"pza|m|m²|kg|lt|caja|bolsa"}],"preguntas":[{"q":"pregunta corta para afinar","opciones":["opción 1","opción 2","opción 3"]}]}. Incluye 2-3 "textos" solo si la persona necesita redactar un reporte; incluye "materiales" solo si aplica (cantidades aproximadas si faltan datos); incluye 1-2 "preguntas" cuando falten datos importantes. Si es una duda técnica, responde en "respuesta" y deja vacías las otras listas. Si mencionas normativa chilena (RIC, DS 8, DS 66, RIDAA) di el número pero recomienda verificarla. No inventes datos; si no sabes, dilo.';
@@ -3831,6 +3833,121 @@ function applyFoto(j){const A=(j.automaticos||[]).filter(a=>a&&n0(a.A));if(!A.le
  save();render();const D=P.tab.difs.length,F=P.tab.pil?' · portafusible '+P.tab.pf+' A + luz piloto':'';
  const txt='✓ Leído: general '+(P.tab.pg.p||'2')+'×'+P.tab.pg.In+' A · '+A.length+' automático'+(A.length===1?'':'s')+' · '+D+' diferencial'+(D===1?'':'es')+F+(add?'. Agregué '+add+' circuito'+(add===1?'':'s')+': completa su carga y largo en 2 · Circuitos':'')+(msg.length?'. Además '+msg.join(', '):'')+'.'+(j.notas?' Ojo: '+String(j.notas).trim().replace(/([^.!?])$/,'$1.'):'')+' Revisa que todo coincida con la foto.';
  setTimeout(()=>{const e=g('ceFotoSt');if(e){e.textContent=txt;e.scrollIntoView({block:'center',behavior:'smooth'})}},60);TT('Tablero leído desde la foto')}
+/* ---- Vista del tablero, DPS y propuesta para el cliente ---- */
+const SPD=()=>{P.spd=P.spd||{on:false,ka:20};return P.spd};
+function equipos(K){const tri=K.tri,MAN=K.MAN,TB=K.TB||{},out=[],sp=SPD();
+ out.push({k:'pg',m:+PG(K),t:'PG',l1:PG(K)+'P '+K.Ig+'A',l2:'curva '+K.pgCurva,row:0});
+ if(sp.on)out.push({k:'spd',m:tri?4:2,t:'DPS',l1:(tri?4:2)+'P '+sp.ka+'kA',l2:'sobretensión',row:0});
+ if(MAN&&TB.pil){const n=tri?3:1;for(let i=0;i<n;i++)out.push({k:'pf',m:1,t:'PF',l1:(TB.pf||2)+'A',l2:tri?['R','S','T'][i]:'',row:0});for(let i=0;i<n;i++)out.push({k:'lp',m:1,t:'',l1:'piloto',l2:tri?['R','S','T'][i]:'',row:0})}
+ const used=new Set();K.D.forEach(d=>{out.push({k:'dif',m:+PD(K,d),t:d.n,l1:PD(K,d)+'P '+d.In+'A',l2:(d.mA||30)+' mA',grp:1});d.cir.forEach(n=>{const x=K.R.find(o=>o.c.n===n);if(x){used.add(n);out.push({k:'aut',m:+PC(K,x.c),t:x.c.n,l1:x.r.curva+x.r.In,l2:(x.c.ub||TIPOS[x.c.tipo].n),under:d.n})}})});
+ K.R.forEach(({c,r})=>{if(!used.has(c.n))out.push({k:'aut',m:+PC(K,c),t:c.n,l1:r.curva+r.In,l2:(c.ub||TIPOS[c.tipo].n)})});return out}
+function modsTot(K){return equipos(K).reduce((a,e)=>a+e.m,0)}
+const GAB=[12,18,24,36,48,54,72,96];
+function tabSvg(K){const eq=equipos(K),MW=36,PER=(()=>{const t=eq.reduce((a,e)=>a+e.m,0);return t<=24?12:t<=54?18:24})();
+ const rows=[[]];let cur=0,first=true;eq.forEach(e=>{if(first&&e.row!==0){if(rows[rows.length-1].length){rows.push([]);cur=0}first=false}if(e.k==='dif'&&cur>0&&cur+e.m+1>PER){rows.push([]);cur=0}if(cur+e.m>PER){rows.push([]);cur=0}rows[rows.length-1].push(e);cur+=e.m});
+ const RH=150,W=PER*MW+80,H=rows.length*RH+70;let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial,Helvetica,sans-serif"><rect x="0" y="0" width="${W}" height="${H}" rx="14" fill="#d9dbd6"/><rect x="12" y="12" width="${W-24}" height="${H-24}" rx="8" fill="#e9eae6" stroke="#b9bcb5" stroke-width="2"/>`;
+ rows.forEach((row,ri)=>{const y0=40+ri*RH,rx=40;s+=`<rect x="${rx-14}" y="${y0+44}" width="${PER*MW+28}" height="16" rx="2" fill="#b8bcc2" stroke="#9aa0a6"/>`;let x=rx;
+  row.forEach(e=>{const w=e.m*MW-2,X=x+1,top=y0+6,h=96,body=e.k==='dif'?'#f3f6fb':e.k==='spd'?'#eef6ef':'#fbfbfb';
+   s+=`<rect x="${X}" y="${top}" width="${w}" height="${h}" rx="4" fill="${body}" stroke="#8d9399" stroke-width="1.5"/>`;
+   for(let k=0;k<e.m;k++){const cx=X+k*MW+MW/2-1;s+=`<circle cx="${cx}" cy="${top+9}" r="4" fill="#c9ccd0" stroke="#8d9399"/><circle cx="${cx}" cy="${top+h-9}" r="4" fill="#c9ccd0" stroke="#8d9399"/>`}
+   if(e.k==='pg'||e.k==='aut'||e.k==='dif'){const lw=Math.min(w-10,e.m*MW*.55),lx=X+(w-lw)/2;s+=`<rect x="${lx}" y="${top+30}" width="${lw}" height="30" rx="4" fill="${e.k==='dif'?'#4a6fa5':e.k==='pg'?'#2b2f33':'#1f2326'}"/><rect x="${lx+3}" y="${top+33}" width="${lw-6}" height="11" rx="2" fill="${e.k==='dif'?'#7d9ccc':'#55595e'}"/>`;if(e.k==='dif')s+=`<rect x="${X+w-14}" y="${top+66}" width="10" height="8" rx="2" fill="#e6b400"/><text x="${X+w-9}" y="${top+73}" font-size="7" text-anchor="middle" font-weight="700" fill="#333">T</text>`}
+   else if(e.k==='spd'){s+=`<rect x="${X+6}" y="${top+30}" width="${w-12}" height="26" rx="3" fill="#cfe8d3" stroke="#6aa877"/><text x="${X+w/2}" y="${top+48}" font-size="12" font-weight="700" text-anchor="middle" fill="#2c6b3a">⚡ DPS</text>`}
+   else if(e.k==='pf'){s+=`<rect x="${X+8}" y="${top+24}" width="${w-16}" height="40" rx="3" fill="#e2e4e7" stroke="#8d9399"/><rect x="${X+12}" y="${top+34}" width="${w-24}" height="18" rx="2" fill="#f5f1d9"/>`}
+   else if(e.k==='lp'){s+=`<circle cx="${X+w/2}" cy="${top+46}" r="11" fill="#e53935" stroke="#9e1d1a" stroke-width="2"/><circle cx="${X+w/2-3}" cy="${top+42}" r="3" fill="#ff9e9b"/>`}
+   const t1=e.t,fs1=e.m===1?10:12;s+=`<text x="${X+w/2}" y="${top+22}" font-size="${fs1}" font-weight="700" text-anchor="middle" fill="#1b2a4a">${E(t1)}</text><text x="${X+w/2}" y="${top+79}" font-size="${e.m===1?9:11}" font-weight="700" text-anchor="middle" fill="#222">${E(e.l1)}</text>`;
+   const l2=String(e.l2||''),mx=Math.max(4,Math.floor(w/5.6));s+=`<text x="${X+w/2}" y="${top+118}" font-size="9.5" text-anchor="middle" fill="#333">${E(l2.length>mx?l2.slice(0,mx-1)+'…':l2)}</text>`;
+   x+=e.m*MW});
+  if(row.length)s+=`<rect x="${x+2}" y="${y0+6}" width="${Math.max(0,rx+PER*MW-x-4)}" height="96" rx="3" fill="#cfd2d6" opacity=".55"/>`});
+ return s+`</svg>`}
+function uniSvg(K){const S=[],ext=new Set(),D=K.D.filter(d=>d.cir.length),loose=K.R.filter(x=>!K.D.some(d=>d.cir.includes(x.c.n)));const colW=84;let n=D.reduce((a,d)=>a+d.cir.length,0)+loose.length;const W=Math.max(420,90+n*colW+D.length*20+(SPD().on?90:0)),H=430,bus=150;
+ const t=(x,y,s,o)=>S.push(`<text x="${x}" y="${y}" font-size="${(o&&o.fs)||12}" ${o&&o.b?'font-weight="700"':''} text-anchor="${(o&&o.a)||'middle'}" fill="#1b2a4a">${E(s)}</text>`),l=(a,b,c,d,w)=>S.push(`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#1b2a4a" stroke-width="${w||2}"/>`),brk=(x,y)=>{S.push(`<rect x="${x-9}" y="${y-12}" width="18" height="24" fill="#fff" stroke="#1b2a4a" stroke-width="2"/><line x1="${x-7}" y1="${y+10}" x2="${x+7}" y2="${y-10}" stroke="#1b2a4a" stroke-width="2"/>`)},dif=(x,y)=>{S.push(`<rect x="${x-12}" y="${y-14}" width="24" height="28" fill="#fff" stroke="#1b2a4a" stroke-width="2"/><ellipse cx="${x}" cy="${y}" rx="7" ry="10" fill="none" stroke="#1b2a4a" stroke-width="1.6"/>`)};
+ const X0=60;t(X0,26,'Empalme',{b:1});l(X0,32,X0,70);brk(X0,84);t(X0+16,80,'PG '+PG(K)+'×'+K.Ig+' A',{a:'start',b:1});t(X0+16,94,'curva '+K.pgCurva,{a:'start',fs:10});l(X0,96,X0,bus);
+ let x=X0+50;const xs=[];
+ if(SPD().on){const sx=X0;S.push(`<line x1="${sx}" y1="${bus}" x2="${sx}" y2="${bus+40}" stroke="#1b2a4a" stroke-width="2"/><rect x="${sx-10}" y="${bus+40}" width="20" height="26" fill="#eef6ef" stroke="#2c6b3a" stroke-width="2"/>`);t(sx,bus+58,'⚡',{fs:12});l(sx,bus+66,sx,bus+80);l(sx-10,bus+80,sx+10,bus+80,2);l(sx-6,bus+84,sx+6,bus+84,2);l(sx-2,bus+88,sx+2,bus+88,2);t(sx,bus+104,'DPS '+SPD().ka+' kA',{fs:10,b:1})}
+ D.forEach(d=>{const cs=d.cir.map(nm=>K.R.find(o=>o.c.n===nm)).filter(Boolean),gx=x+(cs.length-1)*colW/2;l(gx,bus,gx,bus+30);dif(gx,bus+46);t(gx+16,bus+42,d.n,{a:'start',b:1,fs:11});t(gx+16,bus+55,PD(K,d)+'×'+d.In+'A '+(d.mA||30)+'mA',{a:'start',fs:9.5});l(gx,bus+60,gx,bus+80);if(cs.length>1)l(x,bus+80,x+(cs.length-1)*colW,bus+80,3);
+  cs.forEach(({c,r})=>{l(x,bus+80,x,bus+110);brk(x,bus+124);l(x,bus+136,x,bus+180);t(x,bus+196,c.n,{b:1});t(x,bus+210,PC(K,c)+'×'+r.In+'A '+r.curva,{fs:10});t(x,bus+223,f1(r.S)+' mm²',{fs:10});const u=String(c.ub||TIPOS[c.tipo].n);t(x,bus+237,u.length>14?u.slice(0,13)+'…':u,{fs:9.5});xs.push(x);x+=colW});x+=20});
+ loose.forEach(({c,r})=>{l(x,bus,x,bus+110);brk(x,bus+124);l(x,bus+136,x,bus+180);t(x,bus+196,c.n,{b:1});t(x,bus+210,PC(K,c)+'×'+r.In+'A '+r.curva,{fs:10});t(x,bus+223,f1(r.S)+' mm²',{fs:10});xs.push(x);x+=colW});
+ const bx2=Math.max(X0+40,...xs.concat([x-colW])) ;l(X0,bus,bx2,bus,4);
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.max(W,bx2+60)} ${H}" width="${Math.max(W,bx2+60)}" height="${H}" font-family="Arial,Helvetica,sans-serif"><rect width="100%" height="100%" fill="#fff"/>${S.join('')}</svg>`}
+const svg2png=(svg,scale)=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=scale||2,c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);ok({d:c.toDataURL('image/png'),w:im.width,h:im.height})};im.onerror=()=>no(new Error('No se pudo dibujar'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+/* materiales */
+function matList(K){const L=[],add=(n,q,u)=>{const f=L.find(x=>x.n===n);if(f)f.q+=q;else L.push({n,q,u:u||'un'})},tri=K.tri,sp=SPD();
+ add('Interruptor automático '+PG(K)+'P '+K.Ig+' A curva '+K.pgCurva+' (general)',1);
+ if(sp.on)add('Protector de sobretensión (DPS) '+(tri?4:2)+'P '+sp.ka+' kA',1);
+ if(K.MAN&&K.TB.pil){add('Portafusible + fusible '+(K.TB.pf||2)+' A',tri?3:1);add('Luz piloto',tri?3:1)}
+ K.D.forEach(d=>add('Interruptor diferencial '+PD(K,d)+'P '+d.In+' A '+(d.mA||30)+' mA',1));
+ K.R.forEach(({c,r})=>add('Interruptor automático '+PC(K,c)+'P '+r.In+' A curva '+r.curva,1));
+ const m=modsTot(K),g=GAB.find(x=>x>=Math.ceil(m*1.2))||GAB[GAB.length-1];add('Gabinete metálico para '+g+' módulos con riel DIN',1);add('Barra de neutro y barra de tierra',1);
+ const cab={};K.R.forEach(({c,r})=>{const k=f1(r.S);cab[k]=(cab[k]||0)+Math.ceil(n0(c.L)*3*1.1)});Object.keys(cab).sort((a,b)=>parseFloat(a.replace(',','.'))-parseFloat(b.replace(',','.'))).forEach(k=>add('Conductor de cobre '+k+' mm² (fase, neutro y tierra)',cab[k],'m'));
+ if(n0(P.inst.alimL))add('Conductor alimentador '+f1(K.Sa)+' mm²',Math.ceil(n0(P.inst.alimL)*(tri?5:3)*1.1),'m');
+ add('Terminales, amarras y canaleta (insumos)',1,'gl');return L}
+const PRC=()=>{try{return JSON.parse(localStorage.getItem('rep_tbPrecios')||'{}')}catch(e){return{}}};const savePRC=o=>{try{localStorage.setItem('rep_tbPrecios',JSON.stringify(o))}catch(e){}};
+const clp=v=>'$'+Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const PRP=()=>{P.prop=P.prop||{cliente:'',dir:'',motivo:'',mo:'',iva:false,val:15};return P.prop};
+function vProp(K){const pr=PRC(),pp=PRP(),ml=matList(K),I=P.inst;let tot=0;ml.forEach(x=>{const v=n0(pr[x.n]);tot+=v*x.q});tot+=n0(pp.mo);const iva=pp.iva?tot*.19:0;
+ return `<section><b>Vista del tablero</b><div class="mu" style="font-size:13px">Así se verá armado, con los equipos en el riel DIN. Va en la propuesta para el cliente.</div><div style="overflow-x:auto;margin-top:8px;border-radius:10px;background:#e9eae6">${tabSvg(K).replace('<svg ','<svg style="display:block;width:100%;height:auto" ')}</div><div class="mu" style="font-size:12px;margin-top:6px">${modsTot(K)} módulos ocupados · gabinete sugerido de ${GAB.find(x=>x>=Math.ceil(modsTot(K)*1.2))||'+96'} módulos (deja ~20% libre).</div></section>
+<section><b>📄 Propuesta para el cliente</b><div class="mu" style="font-size:13px">Un PDF pensado para vender: portada con su nombre, cómo quedará el tablero, qué protege cada equipo, unilineal, materiales y precio. Con tu logo y colores.</div>
+<label class="ceL" style="display:block;margin-top:8px">Cliente<input data-pp="cliente" value="${E(pp.cliente||I.prop||'')}" placeholder="Ej: Daniela Rojas"></label>
+<label class="ceL" style="display:block">Dirección<input data-pp="dir" value="${E(pp.dir||[I.dir,I.num,I.comuna].filter(Boolean).join(' '))}" placeholder="Ej: Las Acacias 45, depto 302"></label>
+<label class="ceL" style="display:block">Qué se va a hacer (opcional)<textarea data-pp="motivo" rows="3" placeholder="Ej: Cambio de tablero por uno nuevo con diferencial, protector de sobretensión y un circuito exclusivo para el aire acondicionado.">${E(pp.motivo||'')}</textarea></label>
+<details data-pd ${window.__pd?'open':''} style="margin-top:6px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer">Materiales y precios (${ml.length}) · <span id="propSum">${tot?clp(tot+iva):'sin precios'}</span></summary>
+<div class="mu" style="font-size:12px;margin:4px 0 8px">Pon el precio unitario. Se recuerdan para tus próximas propuestas. Si dejas todo vacío, la propuesta sale sin precios.</div>
+${ml.map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)"><div style="flex:1;min-width:0;font-size:14px">${E(x.n)}<div class="mu" style="font-size:12px">${x.q} ${x.u}</div></div><input data-prc="${E(x.n)}" inputmode="numeric" value="${pr[x.n]!=null?E(pr[x.n]):''}" placeholder="$ c/u" aria-label="Precio unitario de ${E(x.n)}" style="width:110px;flex:none"></div>`).join('')}
+<div style="display:flex;gap:8px;align-items:center;padding:8px 0"><div style="flex:1;font-weight:700">Mano de obra</div><input data-pp="mo" inputmode="numeric" value="${E(pp.mo||'')}" placeholder="$" aria-label="Mano de obra" style="width:110px;flex:none"></div>
+<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" data-pp="iva" ${pp.iva?'checked':''} style="width:24px;height:24px"> Agregar IVA (19%)</label>
+<div style="display:flex;justify-content:space-between;font-weight:800;font-size:17px;padding-top:6px"><span>Total</span><span id="propTot">${clp(tot+iva)}</span></div></details>
+<button class="pri" data-act="propPdf" style="width:100%;margin-top:10px;min-height:52px">📄 Generar propuesta PDF</button><button class="sec" data-act="propShare" style="width:100%;margin-top:8px">Compartir por WhatsApp</button></section>`}
+function propTot(){const K=calcAll(),pr=PRC(),pp=PRP();let tot=0;matList(K).forEach(x=>{tot+=n0(pr[x.n])*x.q});tot+=n0(pp.mo);const all=tot+(pp.iva?tot*.19:0),a=document.getElementById('propTot'),b=document.getElementById('propSum');if(a)a.textContent=clp(all);if(b)b.textContent=tot?clp(all):'sin precios'}
+const PER_W=K=>{const t=modsTot(K);return(t<=24?12:t<=54?18:24)*36+80};
+document.addEventListener('input',e=>{const el=e.target;if(!el.closest||!el.closest('#cert'))return;
+ if(el.dataset.pp!=null){const pp=PRP();pp[el.dataset.pp]=el.type==='checkbox'?el.checked:el.value;save();propTot();return}
+ if(el.dataset.prc!=null){const o=PRC(),v=String(el.value).replace(/[^\d]/g,'');if(v)o[el.dataset.prc]=+v;else delete o[el.dataset.prc];savePRC(o);propTot();return}
+ if(el.dataset.spd!=null){const s=SPD();if(el.dataset.spd==='on')s.on=el.checked;else s.ka=+el.value;save();render()}});
+
+document.addEventListener('toggle',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.pd!=null)window.__pd=el.open},true);
+/* PDF de propuesta */
+async function propPdf(share){const J=window.jspdf&&window.jspdf.jsPDF;if(!J){TT('No se cargó el generador de PDF: abre la app con internet y prueba de nuevo');return}
+ const K=calcAll();if(!K.R.length){TT('Agrega circuitos primero');return}TT('Generando propuesta…');
+ let fm={};try{fm=JSON.parse(localStorage.getItem('rep_fmt')||'{}')}catch(e){}const col=(()=>{const h=String(fm.col||'#1f6feb').replace('#','');const n=parseInt(h.padEnd(6,'0').slice(0,6),16);return[(n>>16)&255,(n>>8)&255,n&255]})(),emp=fm.emp||'REDSTONE',pp=PRP(),I=P.inst,cli=pp.cliente||I.prop||'',dir=pp.dir||[I.dir,I.num,I.comuna].filter(Boolean).join(' ');
+ const d=new J({unit:'mm',format:'a4'}),W=210,H=297,M=16;const san=s=>String(s).replace(/≈/g,'~').replace(/⚡/g,'').replace(/→/g,'->').replace(/²/g,'2');const tx=(s,x,y,o)=>d.text(Array.isArray(s)?s.map(san):san(s),x,y,o);
+ const lg=fm.logo||null;
+ // portada
+ d.setFillColor(...col);d.rect(0,0,W,96,'F');if(lg){try{const p=d.getImageProperties(lg),k=Math.min(60/p.width,32/p.height);d.setFillColor(255,255,255);d.roundedRect(M-3,M-3,p.width*k+6,p.height*k+6,3,3,'F');d.addImage(lg,'PNG',M,M,p.width*k,p.height*k)}catch(_){}}
+ d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(13);tx(emp,W-M,M+6,{align:'right'});d.setFont('helvetica','normal');d.setFontSize(9);if(fm.tit)tx(fm.tit,W-M,M+12,{align:'right'});
+ d.setFont('helvetica','bold');d.setFontSize(30);tx('Proyecto de',M,64);tx('tablero eléctrico',M,77);d.setFont('helvetica','normal');d.setFontSize(12);tx(P.name||'',M,88);
+ d.setTextColor(30,30,30);let y=116;d.setFontSize(10);d.setTextColor(110);tx('PREPARADO PARA',M,y);d.setTextColor(20);d.setFont('helvetica','bold');d.setFontSize(20);tx(cli||'—',M,y+9);d.setFont('helvetica','normal');d.setFontSize(11.5);if(dir)tx(dir,M,y+17);
+ y+=32;d.setFontSize(10);d.setTextColor(110);tx('FECHA',M,y);tx('PREPARADO POR',W/2,y);d.setTextColor(20);d.setFontSize(12);tx(new Date().toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'}),M,y+7);tx(emp,W/2,y+7);
+ y+=22;if(pp.motivo){d.setFillColor(244,246,249);const ls=d.splitTextToSize(san(pp.motivo),W-2*M-10);d.roundedRect(M,y,W-2*M,ls.length*5.4+12,3,3,'F');d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(...col);tx('QUÉ VAMOS A HACER',M+5,y+7);d.setFont('helvetica','normal');d.setFontSize(11);d.setTextColor(30);tx(ls,M+5,y+13);y+=ls.length*5.4+20}
+ d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(...col);tx('ESTE DOCUMENTO INCLUYE',M,y);y+=7;d.setFont('helvetica','normal');d.setFontSize(11.5);d.setTextColor(30);const pr0=PRC(),ml0=matList(K),hasP=ml0.some(x=>n0(pr0[x.n]))||n0(pp.mo);
+ ['Cómo quedará tu tablero','Qué protege cada equipo','Diagrama unilineal','Lista de materiales'+(hasP?' y presupuesto':'')].forEach(s=>{d.setFillColor(...col);d.circle(M+2,y-1.3,1.6,'F');tx(s,M+7,y);y+=7});
+ if(fm.pie){d.setFontSize(9);d.setTextColor(120);tx(d.splitTextToSize(san(fm.pie),W-2*M),M,H-14)}
+ // página 2: tablero
+ const hdr=t=>{d.addPage();d.setFillColor(...col);d.rect(0,0,W,22,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(15);tx(t,M,14);d.setFont('helvetica','normal');d.setFontSize(9);tx(cli,W-M,14,{align:'right'});d.setTextColor(30);return 32};
+ y=hdr('Así quedará tu tablero');try{const im=await svg2png(tabSvg(K),2),k=Math.min((W-2*M)/im.w,(K.R.length>6?105:125)/im.h);d.addImage(im.d,'PNG',M+((W-2*M)-im.w*k)/2,y,im.w*k,im.h*k);y+=im.h*k+7}catch(_){}
+ d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(...col);tx('Qué protege cada equipo',M,y);y+=7;d.setTextColor(30);
+ const item=(t,s)=>{d.setFont('helvetica','bold');d.setFontSize(10);const ls=d.splitTextToSize(san(s),W-2*M-48);if(y+ls.length*4.6+4>H-14){y=hdr('Qué protege cada equipo (cont.)')}tx(t,M,y);d.setFont('helvetica','normal');tx(ls,M+48,y);y+=Math.max(ls.length*4.4,5)+2.2};
+ item('General '+PG(K)+'×'+K.Ig+' A','Corta toda la instalación si hay una sobrecarga o un cortocircuito. Es el interruptor principal.');
+ if(SPD().on)item('Protector DPS '+SPD().ka+' kA','Protege tus equipos (refrigerador, TV, computador, aire) de las subidas de tensión por rayos, cortes y vueltas de la luz.');
+ if(K.MAN&&K.TB.pil)item('Luz piloto','Muestra si llega la luz al tablero.');
+ K.D.forEach(d2=>item('Diferencial '+d2.n,'Te protege a ti y a tu familia: corta la luz en milésimas de segundo si hay una fuga de corriente o alguien toca un cable con corriente ('+(d2.mA||30)+' mA). Cubre: '+d2.cir.map(n=>{const x=K.R.find(o=>o.c.n===n);return x?(x.c.ub||TIPOS[x.c.tipo].n):n}).join(', ')+'.'));
+ K.R.forEach(({c,r})=>item(c.n+' · '+r.In+' A',(c.ub||TIPOS[c.tipo].n)+'. Protege el cable de este circuito ('+f1(r.S)+' mm²) para que no se caliente.'+(/aire|clima|a\/a/i.test(c.ub||'')?' Circuito exclusivo.':'')));
+ // página 3: unilineal
+ {let im=null;try{if(window.itemsPng)im=window.itemsPng(buildUni(K),{max:3000})}catch(e){console.warn(e)}if(!im)try{im=await svg2png(uniSvg(K),2)}catch(_){}
+ const land=im&&im.w>im.h*1.15;if(land){d.addPage('a4','landscape');const LW=297,LH=210;d.setFillColor(...col);d.rect(0,0,LW,22,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(15);tx('Diagrama unilineal',M,14);d.setFont('helvetica','normal');d.setFontSize(9);tx(cli,LW-M,14,{align:'right'});d.setTextColor(30);const k=Math.min((LW-2*M)/im.w,(LH-32-12)/im.h);d.addImage(im.d,'PNG',M+((LW-2*M)-im.w*k)/2,30,im.w*k,im.h*k)}
+ else{y=hdr('Diagrama unilineal');if(im){const k=Math.min((W-2*M)/im.w,(H-y-24)/im.h);d.addImage(im.d,'PNG',M+((W-2*M)-im.w*k)/2,y,im.w*k,im.h*k)}}}
+ // página 4: materiales
+ y=hdr('Lista de materiales'+(hasP?' y presupuesto':''));const pr=PRC();let tot=0;d.setFontSize(9.5);d.setFillColor(238,241,245);d.rect(M,y,W-2*M,8,'F');d.setFont('helvetica','bold');d.setTextColor(60);tx('Material',M+2,y+5.5);tx('Cant.',W-M-(hasP?62:2),y+5.5,{align:'right'});if(hasP){tx('Unitario',W-M-32,y+5.5,{align:'right'});tx('Total',W-M-2,y+5.5,{align:'right'})}y+=8;d.setFont('helvetica','normal');d.setTextColor(30);
+ const rowP=(n,q,u,v)=>{const ls=d.splitTextToSize(san(n),hasP?W-2*M-72:W-2*M-30),h=Math.max(7,ls.length*4.4+2.6);if(y+h>H-30){y=hdr('Lista de materiales (cont.)')}d.setDrawColor(225);d.line(M,y+h,W-M,y+h);tx(ls,M+2,y+4.8);tx(q+' '+u,W-M-(hasP?62:2),y+4.8,{align:'right'});if(hasP&&v){tx(clp(v),W-M-32,y+4.8,{align:'right'});tx(clp(v*q),W-M-2,y+4.8,{align:'right'})}tot+=(v||0)*q;y+=h};
+ matList(K).forEach(x=>rowP(x.n,x.q,x.u,n0(pr[x.n])));if(n0(pp.mo))rowP('Mano de obra (instalación, conexionado y pruebas)',1,'gl',n0(pp.mo));
+ if(hasP){y+=4;const iva=pp.iva?tot*.19:0;d.setFont('helvetica','normal');d.setFontSize(10.5);if(pp.iva){tx('Neto',W-M-40,y+5,{align:'right'});tx(clp(tot),W-M-2,y+5,{align:'right'});tx('IVA 19%',W-M-40,y+11,{align:'right'});tx(clp(iva),W-M-2,y+11,{align:'right'});y+=12}
+  d.setFillColor(...col);d.roundedRect(W-M-82,y,82,12,2,2,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(13);tx('TOTAL',W-M-78,y+8);tx(clp(tot+iva),W-M-4,y+8,{align:'right'});d.setTextColor(30);y+=18;
+  d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(90);tx('Presupuesto válido por '+(pp.val||15)+' días. Cantidades de cable estimadas según los largos del proyecto.',M,y);y+=6}
+ if(fm.pie){d.setFontSize(9);d.setTextColor(120);tx(d.splitTextToSize(san(fm.pie),W-2*M),M,H-14)}
+ const n=d.getNumberOfPages();for(let i=2;i<=n;i++){d.setPage(i);const pw=d.internal.pageSize.getWidth(),ph=d.internal.pageSize.getHeight();d.setFontSize(8);d.setTextColor(150);tx(emp+' · '+i+'/'+n,pw-M,ph-6,{align:'right'})}
+ const buf=d.output('arraybuffer'),name=('Propuesta tablero '+(cli||P.name||'')).trim().replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,'-')+'.pdf';
+ if(share&&navigator.canShare&&window.File){const f=new File([buf],name,{type:'application/pdf'});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name,text:'Propuesta de tablero eléctrico'+(cli?' para '+cli:'')});return}catch(e){if(e&&e.name==='AbortError')return}}}
+ try{const DS=typeof dlSave==='function'?dlSave:window.dlSave;if(DS)await DS({filename:name,data:buf});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));a.download=name;a.click()}TT('Propuesta lista')}catch(e){TT('No se pudo guardar el PDF')}}
+
 function vSubs(K){const po=K.tri?'3':'2',subs=Array.isArray(P.subs)?P.subs:[],desc=id=>{const o=[id];for(let i=0;i<o.length;i++)subs.filter(s=>+s.from===o[i]).forEach(s=>o.push(s.id));return o};
  return`<section><b>Subtableros</b><div class="mu">Para una ampliación, segundo piso, quincho o taller con su propio tablero. Después elige en cada circuito a qué tablero va.</div>
 ${subs.map((s,i)=>{const b=K.BB[s.id]||{},bad=desc(s.id);return`<div class="ceDif"><div class="row" style="justify-content:space-between;gap:8px"><input data-sb="${i}" data-f="n" value="${E(s.n||'')}" placeholder="Nombre (ej: TDF, T. 2° piso)" style="flex:1;font-weight:700"><button class="sec" data-act="sdel" data-i="${i}" aria-label="Eliminar subtablero" style="min-width:40px;min-height:40px">🗑</button></div>
@@ -3839,7 +3956,7 @@ ${subs.map((s,i)=>{const b=K.BB[s.id]||{},bad=desc(s.id);return`<div class="ceDi
 <div class="ceR"><span>${b.own?b.own.length:0} circuito${b.own&&b.own.length===1?'':'s'}${b.kids&&b.kids.length?' + '+b.kids.length+' subtablero'+(b.kids.length>1?'s':''):''} · <b>${f2((b.dem||0)/1000)} kW</b> · ${f1(b.Idem||0)} A</span><span>Protección <b>${po}×${b.Ip||'—'} A curva ${b.curva||'C'}</b></span><span>Alimentador <b>${f1(b.S||0)} mm²</b> · ducto ${b.duct||'—'} mm</span><span>Caída <b>${f2(b.dv||0)}%</b> · acumulada <b class="${(b.dvAcc||0)>3?'ceBad':''}">${f2(b.dvAcc||0)}%</b></span></div></div>`}).join('')}
 <button class="sec" data-act="sadd" style="width:100%;margin-top:8px">+ Agregar subtablero</button></section>`}
 function vTab(K){const kw=K.dem/1000,empKw=(K.tri?Math.sqrt(3)*380:220)*K.Ig/1000;return`<section><div class="row"><button class="${K.MAN?'sec':'pri'}" data-act="tbauto" style="flex:1">Calculado</button><button class="${K.MAN?'pri':'sec'}" data-act="tbman" style="flex:1">✎ Mi tablero</button></div></section>${K.MAN?vMan(K)+'<section><b>Revisión de mi tablero</b>'+alertsH(K)+'</section>':''}<section><b>Protecciones del tablero</b>
-<div class="ceT"><div>Protección general</div><div><b>${PG(K)}×${K.Ig} A</b> curva ${K.pgCurva}, corte omnipolar</div>${K.MAN&&K.TB.pil?`<div>Luz piloto</div><div><b>Portafusible ${K.TB.pf||2} A</b> + luz piloto</div>`:''}
+<div class="ceT"><div>Protección general</div><div><b>${PG(K)}×${K.Ig} A</b> curva ${K.pgCurva}, corte omnipolar</div><div>Protector de sobretensión</div><div><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" data-spd="on" ${SPD().on?'checked':''} style="width:22px;height:22px"> DPS ${K.tri?'4':'2'}P</label>${SPD().on?`<select data-spd="ka" aria-label="Capacidad del DPS" style="width:auto;margin-top:4px">${[10,20,40].map(v=>`<option value="${v}"${SPD().ka===v?' selected':''}>${v} kA</option>`).join('')}</select>`:''}</div>${K.MAN&&K.TB.pil?`<div>Luz piloto</div><div><b>Portafusible ${K.TB.pf||2} A</b> + luz piloto</div>`:''}
 ${K.D.map(d=>`<div>${d.n} · ${d.cir.join(', ')||'—'}</div><div><b>${PD(K,d)}×${d.In} A · ${d.mA||30} mA</b> <span class="mu">(suma ${d.sum} A)</span></div>`).join('')}
 ${K.R.map(({c,r})=>`<div>${E(c.n)} · ${E(TIPOS[c.tipo].n)}</div><div><b>${PC(K,c)}×${r.In} A curva ${r.curva}</b> · ${f1(r.S)} mm²</div>`).join('')}</div>
 <div class="mu" style="margin-top:6px">Diferencial de 30 mA en todos los circuitos (RIC 10 · 5.1.3.5); su corriente nominal debe ser mayor o igual a la protección general o a la suma de los automáticos que alimenta (5.1.3.6); máximo 3 circuitos por diferencial y ninguno sobre el 100% de la instalación (5.1.3.7).</div></section>
@@ -3848,7 +3965,7 @@ ${vSubs(K)}<section><b>Demanda y alimentador</b><div class="ceT"><div>Potencia i
 <div class="mu" style="margin-top:6px">Demanda de alumbrado ${P.inst.tipo==='vivienda'?'casa habitación: primeros 3 kW al 100% y el resto al 35%':P.inst.tipo==='local'?'local comercial: primeros 50 kW al 100% y el resto al 80%':'al 100%'} (RIC 03 · Tabla 3.1); fuerza y hornos al 100%. Alimentador mínimo 4 mm² (RIC 04 · 5.4).</div></section>
 <section><b>Empalme sugerido</b><div class="ceT"><div>Capacidad</div><div><b>${K.tri?'Trifásico':'Monofásico'} ${K.Ig} A</b> ≈ ${f1(empKw)} kW</div>${P.inst.empExist?`<div>Empalme existente</div><div><b>${E(P.inst.empExist)} A</b> ${n0(P.inst.empExist)<K.Ig?'<span class="ceBad">· insuficiente</span>':'· suficiente'}</div>`:''}</div>
 <div class="mu" style="margin-top:6px">Vivienda: mínimo 25 A (RIC 10 · 5.2). Confirma el tipo de empalme y la potencia con la distribuidora.</div></section>
-<section><b>Diagrama unilineal</b><div class="mu">Se arma con estos datos y se abre en el editor de planos para que lo ajustes (mover, cambiar textos, agregar cosas) y lo guardes en tu galería.</div><button class="pri" data-act="uni" style="width:100%;margin-top:8px">📐 Generar y editar diagrama unilineal</button></section>
+${K.R.length?vProp(K):''}<section><b>Diagrama unilineal</b><div class="mu">Se arma con estos datos y se abre en el editor de planos para que lo ajustes (mover, cambiar textos, agregar cosas) y lo guardes en tu galería.</div><button class="pri" data-act="uni" style="width:100%;margin-top:8px">📐 Generar y editar diagrama unilineal</button></section>
 ${K.MAN?'':`<section><b>Revisión RIC</b>${alertsH(K)}</section>`}`}
 function vMed(K){const M=P.med;return`<section><b>Puesta a tierra</b><div class="ceG">${fld('Tierra de servicio (Ω)','med.tS',M.tS,{num:1})}${fld('Método','med.tMet',M.tMet)}</div>
 <div class="mu">Máximo 20 Ω; hasta 80 Ω solo con ≤ 10 kW, corte omnipolar, diferencial general 300 mA y 30 mA en todos los circuitos (RIC 06 · 6.1 y 6.2.1).</div></section>
@@ -3883,7 +4000,7 @@ function buildUni(K){const C='#1b2a4a',it=[],L=(x1,y1,x2,y2,w,ds)=>it.push(Objec
   const xEnd=Math.max(x-dx-18,XM+60),pil=main&&K.MAN&&K.TB.pil,px=xEnd+70,RX=(pil?px+40:xEnd)+76;
   BOX(XM-44,Y(205),RX,Y(YO-24),2,'d');T(XM-38,Y(219),main?'T.D.A.':b.n,11);
   L(XM,Y(205),XM,Y(222));S('ttm',XM,Y(235));
-  if(main){T(XM+14,Y(232),'PG '+poles+'×'+K.Ig+' A',10);T(XM+14,Y(243),'curva '+K.pgCurva+' · omnipolar',8)}else{T(XM+14,Y(232),'Gral. '+poles+'×'+b.Ip+' A',10);T(XM+14,Y(243),'curva '+b.curva,8)}
+  if(main){T(XM+14,Y(232),'PG '+poles+'×'+K.Ig+' A',10);T(XM+14,Y(243),'curva '+K.pgCurva+' · omnipolar',8);if(SPD().on)T(XM+14,Y(256),'DPS '+(K.tri?4:2)+'P '+SPD().ka+' kA',8)}else{T(XM+14,Y(232),'Gral. '+poles+'×'+b.Ip+' A',10);T(XM+14,Y(243),'curva '+b.curva,8)}
   L(XM,Y(248),XM,Y(YB));
   const xs0=Object.values(cx).concat(Object.values(fx)),bE=Math.max(xEnd,pil?px:0,...xs0);L(Math.min(XM,...xs0),Y(YB),bE,Y(YB),4);
   if(pil){L(px,Y(YB),px,Y(282));S('fus',px,Y(294));T(px+10,Y(297),'PF '+(K.TB.pf||2)+' A',8);L(px,Y(307),px,Y(322));S('luz',px,Y(333));T(px+13,Y(337),'Piloto',8)}
@@ -3940,6 +4057,8 @@ function onClick(e){const b=e.target.closest('button');if(!b)return;const d=b.da
  if(d.act==='sadd'){P.subs=Array.isArray(P.subs)?P.subs:[];const id=Math.max(1000,...P.subs.map(s=>s.id))+1;P.subs.push({id,n:'TD'+(P.subs.length+1),from:0,L:15,In:'',curva:'C'});save();render();return}
  if(d.act==='sdel'){const i=+d.i,s=P.subs[i];if(!s)return;P.subs.splice(i,1);P.subs.forEach(o=>{if(+o.from===s.id)o.from=s.from||0});P.cir.forEach(c=>{if(+c.tb===s.id)c.tb=s.from||0});save();render();TT((s.n||'Subtablero')+' eliminado: sus circuitos pasaron al tablero de arriba');return}
  if(d.act==='pdf'){pdf();return}
+ if(d.act==='propPdf'){propPdf(false);return}
+ if(d.act==='propShare'){propPdf(true);return}
  if(d.act==='uni'){const K=calcAll();if(!K.R.length){TT('Agrega circuitos primero');return}save();if(typeof window.openPlano!=='function'){TT('No se pudo abrir el editor de planos');return}window.openPlano(-1,{data:{items:buildUni(K),bg:'dots',esc:0.5}});TT('Diagrama listo: edítalo y toca Guardar para dejarlo en tu galería');return}}
 
 /* ---- PDF: cuadro de cargas (RIC 18 Fig. 18.4.1) + memoria de cálculo ---- */
