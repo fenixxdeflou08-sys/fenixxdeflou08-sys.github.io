@@ -3287,7 +3287,7 @@ $('hmSvM').onclick=()=>{closeSv();horaPanel()};
 $('hmSvW').onclick=()=>{const n=Date.now();s.inicio=n;s.fin=n;s.pausas=[];s.noTime=true;persist();renderAll();closeSv();$('bSave').click()};
 $('hmSvX').onclick=closeSv;btnUI();})();
 
-const APP_VER='2.11.0';
+const APP_VER='2.11.1';
 /* ===== Asistente IA (chat con sugerencias seleccionables) ===== */
 setTimeout(()=>{const W=$('asis'),L=$('asL');let hist=[],busy=false,rec=null;const U=['pza','m','m²','kg','lt','caja','bolsa'];
 const SYS='Eres el asistente de la app "Reportes de trabajo" para técnicos de mantención en Chile (electricidad, gasfitería, obras civiles, pintura, cerámica, etc.). Respondes en español de Chile, claro y práctico. Siempre respondes SOLO un JSON con esta forma: {"respuesta":"texto breve (máx 4 frases)","textos":["redacción lista para pegar en las notas del reporte, en tercera persona, estilo informe técnico: Se realiza..."],"materiales":[{"n":"nombre","c":"cantidad numérica como texto","u":"pza|m|m²|kg|lt|caja|bolsa"}],"preguntas":[{"q":"pregunta corta para afinar","opciones":["opción 1","opción 2","opción 3"]}]}. Incluye 2-3 "textos" solo si la persona necesita redactar un reporte; incluye "materiales" solo si aplica (cantidades aproximadas si faltan datos); incluye 1-2 "preguntas" cuando falten datos importantes. Si es una duda técnica, responde en "respuesta" y deja vacías las otras listas. Si mencionas normativa chilena (RIC, DS 8, DS 66, RIDAA) di el número pero recomienda verificarla. No inventes datos; si no sabes, dilo.';
@@ -4810,12 +4810,13 @@ const allRooms=s=>s.pisos.flatMap(p=>p.rooms.map(r=>({r,p})));
 const feeds=(s,rid)=>s.tabs.filter(t=>(t.alim||[]).includes(rid));
 const TT={pieza:'#ffffff',pasillo:'#ECEAE4',bano:'#EEF4FA',escalera:'#F1F1F1',tableros:'#FFF0A0',otro:'#ffffff'};
 /* ---------- dibujo del plano ---------- */
+const HS=vb=>vb.w/60*Math.min(1,Math.max(.3,(Z&&Z.k)||1));
 function roomSvg(r,vb,hl,edit){const w=r.w,h=r.h,f=TT[r.t]||'#fff',n=String(r.n||''),wr=n.length>10&&n.includes(' ')?(()=>{const ws=n.split(' '),m=Math.ceil(ws.length/2);return[ws.slice(0,m).join(' '),ws.slice(m).join(' ')]})():[n];
  const L=Math.max(...wr.map(x=>x.length),1),fs=Math.max(Math.min(h/(wr.length*1.5),w/(L*.62),r.t==='pasillo'?vb.w/60:vb.w/34),vb.w/140),sw=vb.w/420;
  let s=`<rect x="${r.x}" y="${r.y}" width="${w}" height="${h}" fill="${hl?'#FFE36B':f}" stroke="${hl?'#C99700':'#2b2b2b'}" stroke-width="${hl?sw*2.4:sw}"/>`;
  if(r.t==='escalera'){for(let i=1;i<6;i++){const yy=r.y+h*i/6;s+=`<line x1="${r.x}" y1="${yy}" x2="${r.x+w}" y2="${yy}" stroke="#bbb" stroke-width="${sw*.6}"/>`}}
  wr.forEach((t,k)=>{s+=`<text x="${r.x+w/2}" y="${r.y+h/2+(k-(wr.length-1)/2)*fs*1.15+fs*.35}" font-size="${fs}" font-weight="700" fill="${r.t==='pasillo'?'#8a8a8a':'#1f3c88'}" text-anchor="middle" font-family="Barlow,system-ui,sans-serif">${esc(t)}</text>`});
- if(edit)s+=`<rect x="${r.x+w-vb.w/60}" y="${r.y+h-vb.w/60}" width="${vb.w/60}" height="${vb.w/60}" fill="#1e88e5"/>`;
+ if(edit){const q=HS(vb);s+=`<rect x="${r.x+w-q}" y="${r.y+h-q}" width="${q}" height="${q}" fill="#1e88e5"/>`}
  return s}
 function pinSvg(t,vb,k,hl){const R=vb.w/55*k,x=t.x,y=t.y,col=t.tipo==='TG'?'#E53935':'#FFCC00';
  return `<g><circle cx="${x}" cy="${y}" r="${R*(hl?1.5:1.2)}" fill="${col}" opacity=".35"/><rect x="${x-R}" y="${y-R}" width="${2*R}" height="${2*R}" rx="${R*.35}" fill="${col}" stroke="#15171A" stroke-width="${R*.18}"/><path d="M${x+R*.1} ${y-R*.75}L${x-R*.5} ${y+R*.1}H${x}L${x-R*.1} ${y+R*.75}L${x+R*.5} ${y-R*.1}H${x}Z" fill="#15171A"/><text x="${x+R*1.3}" y="${y+R*.35}" font-size="${R*.95}" font-weight="800" fill="#15171A" stroke="#fff" stroke-width="${R*.28}" paint-order="stroke" font-family="Barlow,system-ui,sans-serif">${esc(t.n)}</text></g>`}
@@ -4826,7 +4827,7 @@ function planSvg(p,s,opt){opt=opt||{};const vb=p.vb,ed=MODE==='edit';let g=`<rec
  if(!opt.mini)s.tabs.filter(t=>t.pid===p.id).forEach(t=>{g+=pinSvg(t,vb,opt.k||1,SEL&&SEL.k==='t'&&SEL.id===t.id)});
  return g}
 /* ---------- pan y zoom ---------- */
-function fitZ(p,el){const vb=p.vb,a=vb.w/vb.h,W=el.clientWidth,mx=Math.min(innerHeight*.56,520);const all=Math.min(W/vb.w,mx/vb.h),k=a<=2?1:a<=4?1.8:3,s=Math.min(mx*.96/vb.h,all*k);const H=Math.round(Math.max(200,Math.min(mx,vb.h*s+16)));el.style.height=H+'px';return{s,h:H,tx:vb.w*s<=W?(W-vb.w*s)/2:8,ty:(H-vb.h*s)/2,pid:p.id}}
+function fitZ(p,el){const vb=p.vb,a=vb.w/vb.h,W=el.clientWidth;let mx=Math.min(innerHeight*.56,520);const all=Math.min(W/vb.w,mx/vb.h),k=a<=2?1:a<=4?1.8:3;let s=Math.min(mx*.96/vb.h,all*k);if(a<.6){mx=Math.min(innerHeight*.75,720);s=W*.96/vb.w}const H=Math.round(Math.max(200,Math.min(mx,vb.h*s+16)));el.style.height=H+'px';return{s,h:H,tx:vb.w*s<=W?(W-vb.w*s)/2:8,ty:(H-vb.h*s)/2,pid:p.id}}
 function applyZ(){const el=S.querySelector('.mpmPlan');if(!el||!Z)return;const g=el.querySelector('#mpG');if(g)g.setAttribute('transform',`translate(${Z.tx} ${Z.ty}) scale(${Z.s})`);const {p}=cur();
  const mv=S.querySelector('#mpView');if(mv&&p){const W=el.clientWidth,H=el.clientHeight;const x=-Z.tx/Z.s,y=-Z.ty/Z.s;mv.setAttribute('x',x);mv.setAttribute('y',y);mv.setAttribute('width',W/Z.s);mv.setAttribute('height',H/Z.s)}
  const k=Math.max(.45,Math.min(2.2,(el.clientWidth/p.vb.w)/Z.s*1.6));if(Math.abs((Z.k||1)-k)>.25){Z.k=k;g.innerHTML=planSvg(p,cur().s,{k})}}
@@ -4836,7 +4837,7 @@ function bindPlan(){const el=S.querySelector('.mpmPlan');if(!el)return;const {p,
  const P=new Map();let moved=false,drag=null,pinch=null;
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});moved=false;
   if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)};drag=null;return}
-  if(MODE==='edit'){const q=toPlan(el,e.clientX,e.clientY),hs=p.vb.w/60;const r=p.rooms.slice().reverse().find(r=>q.x>=r.x+r.w-hs*1.6&&q.x<=r.x+r.w+hs*.6&&q.y>=r.y+r.h-hs*1.6&&q.y<=r.y+r.h+hs*.6);
+  if(MODE==='edit'){const q=toPlan(el,e.clientX,e.clientY),hs=HS(p.vb);const r=p.rooms.slice().reverse().find(r=>q.x>=r.x+r.w-hs*1.6&&q.x<=r.x+r.w+hs*.6&&q.y>=r.y+r.h-hs*1.6&&q.y<=r.y+r.h+hs*.6);
    if(r){drag={r,rs:1,q0:q,w0:r.w,h0:r.h};return}const r2=hitRoom(p,q);if(r2&&SEL&&SEL.k==='r'&&SEL.id===r2.id){drag={r:r2,q0:q,x0:r2.x,y0:r2.y};return}}
   if(MODE==='move'&&SEL&&SEL.k==='t'){}};
  el.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o.x,dy=e.clientY-o.y;o.x=e.clientX;o.y=e.clientY;if(Math.hypot(o.x-o.x0,o.y-o.y0)>6)moved=true;
@@ -4854,21 +4855,24 @@ function tap(el,q){const {p,s}=cur();
  const tp=s.tabs.filter(t=>t.pid===p.id).find(t=>Math.hypot((t.x-q.x)*Z.s,(t.y-q.y)*Z.s)<26);if(tp){SEL={k:'t',id:tp.id};render();return}
  const r=hitRoom(p,q);SEL=r?{k:'r',id:r.id}:null;render()}
 /* ---------- IA: leer el plano ---------- */
-const PRM='Eres un dibujante técnico. La imagen es la foto de un plano de arquitectura de un piso (puede tener reflejos, brillos, flechas de evacuación, extintores y una simbología).\nDevuelve el contorno del edificio y CADA recinto, con su nombre exactamente como está escrito en el plano (respeta tildes; si dice HABITACION escribe "Habitación"). Incluye pasillos, halls, baños, escaleras y salas de tableros.\nIgnora: flechas y textos de "vía de evacuación", extintores, botones de emergencia, gabinetes, el título del plano, la simbología, teléfonos y todo lo que esté fuera del edificio.\nCada "box" es [ymin,xmin,ymax,xmax] en escala 0 a 1000 sobre la imagen, siguiendo las paredes del recinto. Los recintos vecinos comparten pared: sus recuadros se tocan pero no se montan.\n"t" es el tipo: "pieza", "pasillo", "bano", "escalera", "tableros" (sala o nicho de tableros eléctricos) u "otro".\nResponde SOLO JSON: {"edificio":[ymin,xmin,ymax,xmax],"piezas":[{"n":"Habitación","t":"pieza","box":[...]}]}';
+const PRM='Eres un dibujante técnico. La imagen es la foto de un plano de arquitectura de un piso (puede tener reflejos, brillos, flechas de evacuación, extintores y una simbología).\nDevuelve el contorno del edificio y CADA recinto, con su nombre exactamente como está escrito en el plano (respeta tildes; si dice HABITACION escribe "Habitación"). Incluye pasillos, halls, baños, escaleras y salas de tableros.\nIgnora: flechas y textos de "vía de evacuación", extintores, botones de emergencia, gabinetes, el título del plano, la simbología, teléfonos y todo lo que esté fuera del edificio.\nCada "box" es [ymin,xmin,ymax,xmax] en escala 0 a 1000 sobre la imagen, siguiendo las paredes del recinto. Los recintos vecinos comparten pared: sus recuadros se tocan pero no se montan.\n"t" es el tipo: "pieza", "pasillo", "bano", "escalera", "tableros" (sala o nicho de tableros eléctricos) u "otro".\nSi una pieza no tiene nombre escrito (planos de módulos con habitaciones iguales), ponle "Habitación". Si el plano es vertical, devuélvelo tal cual: no lo gires.\nResponde SOLO JSON: {"edificio":[ymin,xmin,ymax,xmax],"piezas":[{"n":"Habitación","t":"pieza","box":[...]}]}';
 function nb(b){if(!Array.isArray(b)||b.length!==4)return null;let v=b.map(Number);if(v.some(x=>!isFinite(x)))return null;if(Math.max(...v)<=1.001)v=v.map(x=>x*1000);let[y0,x0,y1,x1]=v.map(x=>Math.max(0,Math.min(1000,x)));if(y1<y0)[y0,y1]=[y1,y0];if(x1<x0)[x0,x1]=[x1,x0];return(y1-y0>2&&x1-x0>2)?[y0,x0,y1,x1]:null}
-async function readPlan(file,s,name){if(busy)return;if(typeof aiHasKey==='function'&&!aiHasKey()){T('Para leer el plano con IA pon tu clave de Gemini en Ajustes');return}busy=true;render();
- try{const d=await window.imgToJpeg(file,2000),b64=d.split(',')[1];const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=d});const IW=im.naturalWidth,IH=im.naturalHeight;
-  const txt=await gemCall({contents:[{role:'user',parts:[{text:PRM},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0.1,responseMimeType:'application/json'}},{models:['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest'],cfgFor:m=>/^gemini-2\.5-flash(-lite)?$/.test(m)?{thinkingConfig:{thinkingBudget:0}}:{},perTO:60000});
+const mErr=e=>{const c=e&&e.code;return c==='net'?'No hubo conexión con la IA de Google. Revisa tus datos o WiFi y toca Reintentar.':c==='abort'?'La IA tardó demasiado con este plano. Toca Reintentar, idealmente con WiFi.':c==='bad_key'?'La clave de Gemini no es válida. Revísala en Ajustes.':c==='rate_limited'?'Se alcanzó el límite de uso de la IA. Intenta en unos minutos.':c==='busy'?'Google está saturado. Intenta en unos minutos.':(e&&e.message)||'No se pudo leer el plano.'};
+let LAST=null;
+async function readPlan(file,s,name){if(busy)return;LAST={file,sid:s.id,name};V.err=null;if(typeof aiHasKey==='function'&&!aiHasKey()){T('Para leer el plano con IA pon tu clave de Gemini en Ajustes');return}busy=true;render();
+ try{const d=await window.imgToJpeg(file,1600),b64=d.split(',')[1];const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=d});const IW=im.naturalWidth,IH=im.naturalHeight;
+  const txt=await gemCall({contents:[{role:'user',parts:[{text:PRM},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0.1,responseMimeType:'application/json'}},{models:['gemini-2.5-flash','gemini-flash-latest','gemini-2.5-flash-lite'],cfgFor:m=>/^gemini-2\.5-flash(-lite)?$/.test(m)?{thinkingConfig:{thinkingBudget:0}}:{},perTO:100000,onSlow:()=>T('La IA está tardando: probando con otro modelo…')});
   let j;try{j=JSON.parse(String(txt).replace(/^[^{]*/,'').replace(/[^}]*$/,''))}catch(_){throw new Error('La IA no devolvió un plano válido. Prueba con otra foto, más de frente.')}
   const ps=(j.piezas||[]).map(x=>({n:String(x.n||'').trim(),t:/^(pieza|pasillo|bano|escalera|tableros|otro)$/.test(x.t)?x.t:'pieza',b:nb(x.box)})).filter(x=>x.b&&x.n);if(!ps.length)throw new Error('No encontré piezas en la foto. Sácala más de cerca y de frente al plano.');
   let E=nb(j.edificio)||[Math.min(...ps.map(x=>x.b[0])),Math.min(...ps.map(x=>x.b[1])),Math.max(...ps.map(x=>x.b[2])),Math.max(...ps.map(x=>x.b[3]))];
   const px=(v,a)=>v/1000*(a?IW:IH),ox=px(E[1],1),oy=px(E[0]),vw=px(E[3],1)-ox,vh=px(E[2])-oy,K=1000/vw;
   const rooms=ps.map(x=>({id:uid(),n:x.n,t:x.t,x:(px(x.b[1],1)-ox)*K,y:(px(x.b[0])-oy)*K,w:(px(x.b[3],1)-px(x.b[1],1))*K,h:(px(x.b[2])-px(x.b[0]))*K})).filter(r=>r.x+r.w>-20&&r.y+r.h>-20&&r.x<1020&&r.y<vh*K+20);
-  const p={id:uid(),n:name,vb:{w:1000,h:Math.round(vh*K)},rooms};s.pisos.push(p);
+  let vbh=Math.round(vh*K),vbw=1000;if(vbh/vbw>1.8){/* plano vertical y angosto: se gira para recorrerlo de lado */const sc=1000/vbh;rooms.forEach(r=>{const o=Object.assign({},r);r.x=o.y*sc;r.y=(vbw-o.x-o.w)*sc;r.w=o.h*sc;r.h=o.w*sc});vbh=Math.round(vbw*sc)}
+  const p={id:uid(),n:name,vb:{w:1000,h:vbh},rooms};s.pisos.push(p);
   rooms.filter(r=>r.t==='tableros').forEach((r,i)=>s.tabs.push({id:uid(),pid:p.id,x:r.x+r.w/2,y:r.y+r.h/2,n:'TD '+name+(i?' ('+(i+1)+')':''),tipo:'TD',alim:[],nota:'',lugar:r.n}));
   save();V={v:'staff',sid:s.id,pid:p.id};Z=null;SEL=null;MODE=null;
-  T(`Plano redibujado: ${rooms.length} piezas${rooms.some(r=>r.t==='tableros')?' y la sala de tableros marcada':''}. La foto no se guardó.`)}
- catch(e){T((typeof aiErrTxt==='function'?aiErrTxt(e):'')||e.message||'No se pudo leer el plano')}finally{busy=false;render()}}
+  LAST=null;T(`Plano redibujado: ${rooms.length} piezas${rooms.some(r=>r.t==='tableros')?' y la sala de tableros marcada':''}. La foto no se guardó.`)}
+ catch(e){V.err=mErr(e);T(V.err)}finally{busy=false;render()}}
 function copyPiso(s,from,name,num){const p={id:uid(),n:name,vb:Object.assign({},from.vb),rooms:from.rooms.map(r=>Object.assign({},r,{id:uid(),n:String(r.n).replace(/(\D|^)(\d)(\d\d)\b/,(m,a,b,c)=>a+num+c)}))};s.pisos.push(p);
  const map={};from.rooms.forEach((r,i)=>map[r.id]=p.rooms[i].id);
  s.tabs.filter(t=>t.pid===from.id&&t.tipo!=='TG').forEach(t=>s.tabs.push(Object.assign({},t,{id:uid(),pid:p.id,n:String(t.n).replace(from.n,name),alim:(t.alim||[]).map(x=>map[x]).filter(Boolean)})));return p}
@@ -4887,7 +4891,7 @@ function vNewS(){return hdr(V.edit?'Editar staff':'Nuevo staff','home')+`<label>
 <label style="display:flex;gap:10px;align-items:center;margin:14px 0;min-height:44px"><input type="checkbox" id="mpG" style="width:24px;height:24px" ${V.edit&&st(V.edit).lat?'checked':''}> Guardar mi ubicación GPS actual (estoy en el staff)</label>
 <div class="mpmHint">Con el GPS, al abrir el mapa la app te dice en qué staff estás. Dentro del edificio no distingue pisos: eso lo eliges tú.</div>
 <button class="pri" data-a="saveS" style="width:100%;min-height:52px;margin-top:10px">${V.edit?'Guardar cambios':'Crear staff'}</button>${V.edit?'<button class="sec" data-a="delS" style="width:100%;min-height:44px;margin-top:10px;color:var(--er)">Eliminar staff</button>':''}`}
-function vAddP(s){const n='Piso '+(s.pisos.length+1);return`<div class="mpmSheet"><b style="font-size:17px">Agregar ${n}</b>
+function vAddP(s){const n='Piso '+(s.pisos.length+1);return`<div class="mpmSheet"><b style="font-size:17px">Agregar ${n}</b>${V.err&&LAST&&LAST.sid===s.id?`<div style="padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--er) 14%,var(--card));border:1.5px solid var(--er);font-size:14px">${esc(V.err)}</div><button class="pri" data-a="pRetry" style="min-height:48px">↻ Reintentar con la misma foto</button>`:''}
 <button class="pri" data-a="pFoto" style="min-height:48px">📷 Foto del plano (la IA lo redibuja)</button><button class="sec" data-a="pGal" style="min-height:44px">🖼️ Elegir foto de la galería</button>
 ${s.pisos.length?`<div class="mpmHint">¿Es igual a otro piso? Se copian las piezas y tableros (Hab. 105 → Hab. 205).</div><div class="mpmChips">${s.pisos.map(p=>`<button class="sec" data-a="pCopy" data-id="${p.id}">Copiar ${esc(p.n)}</button>`).join('')}</div>`:''}
 <button class="sec" data-a="pBlank" style="min-height:44px">✏️ Plano vacío (dibujar a mano)</button><button class="sec" data-a="pCancel" style="min-height:44px">Cancelar</button></div>`}
@@ -4944,7 +4948,8 @@ S.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return
  if(a==='tabP'){V.pid=id;V.addP=false;Z=null;SEL=null;MODE=null;render();return}
  if(a==='addP'){V.addP=true;SEL=null;MODE=null;render();return}
  if(a==='pCancel'){V.addP=false;render();return}
- if(a==='pFoto'||a==='pGal'){const n='Piso '+(s.pisos.length+1);pickFile(a==='pFoto',f=>{V.addP=false;readPlan(f,s,n)});return}
+ if(a==='pRetry'){if(LAST)readPlan(LAST.file,s,LAST.name);return}
+ if(a==='pFoto'||a==='pGal'){const n='Piso '+(s.pisos.length+1);pickFile(a==='pFoto',f=>{readPlan(f,s,n)});return}
  if(a==='pCopy'){const from=s.pisos.find(x=>x.id===id),np=copyPiso(s,from,'Piso '+(s.pisos.length+1),s.pisos.length+1);save();V.pid=np.id;V.addP=false;Z=null;render();T('Piso copiado: revisa los números de las piezas');return}
  if(a==='pBlank'){const np={id:uid(),n:'Piso '+(s.pisos.length+1),vb:{w:1000,h:400},rooms:[]};s.pisos.push(np);save();V.pid=np.id;V.addP=false;MODE='edit';Z=null;render();T('Agrega piezas con “+ Pieza”');return}
  if(!p)return;
